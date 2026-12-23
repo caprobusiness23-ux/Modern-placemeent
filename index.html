@@ -1,0 +1,27 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Modern Placement</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#f3f6fb;color:#17243b;margin:0}main{max-width:920px;margin:auto;padding:22px}header{background:#183b70;color:white;padding:24px;border-radius:16px}h1{margin:0 0 5px}h2{font-size:1.25rem}section,article{background:white;border:1px solid #d7dfeb;border-radius:12px;padding:18px;margin-top:16px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}label{font-weight:600;font-size:.9rem}input,select{display:block;width:100%;padding:10px;border:1px solid #aab8ca;border-radius:7px;margin-top:5px;font:inherit}button{background:#174e9a;color:white;border:0;border-radius:8px;padding:11px 16px;font:inherit;cursor:pointer;margin:12px 5px 0 0}button.secondary{background:#e6edf8;color:#173d70}.ok{color:#14653c}.bad{color:#a02c2c}article{margin-top:8px;padding:12px}article p{margin:5px 0}#error{color:#a02c2c}small{color:#52647a}@media print{body{background:white}header{color:black;background:white}button,#input{display:none}main{padding:0}article{break-inside:avoid}}
+</style></head><body><main><header><h1>Modern Placement</h1>College Placement Eligibility Checker</header>
+<section id="input"><h2>Student details</h2><form id="form"><div class="fields">
+<label>Branch<select id="branch"><option>CSE</option><option>IT</option><option>ECE</option><option>EE</option><option>Mech</option><option>Civil</option></select></label>
+<label>CGPA (0–10)<input id="cgpa" type="number" min="0" max="10" step="any" required></label>
+<label>Active backlogs<input id="active" type="number" min="0" step="1" required></label>
+<label>Backlogs ever<input id="ever" type="number" min="0" step="1" required></label>
+<label>10th marks (%)<input id="tenth" type="number" min="0" max="100" step="any" required></label>
+<label>12th marks (%)<input id="twelfth" type="number" min="0" max="100" step="any" required></label>
+</div><p id="error" role="alert"></p><button type="submit">Check eligibility</button><button type="button" class="secondary" id="reset">Reset</button></form></section>
+<section id="results" hidden><h2>Company eligibility</h2><div id="summary"></div><div id="companies"></div><button id="download">Download Eligibility Report (PDF)</button><p><small>Choose Save as PDF in the print dialog.</small></p></section></main>
+<script>
+const $=id=>document.getElementById(id);
+const rules=[
+['Arvind Infotech',6,null,1,null,60,60,null],
+['Nimbus Analytics',7.5,['CSE','IT','ECE'],0,null,70,70,null],
+['Deccan Motors',6.5,['Mech','EE'],null,0,null,60,null],
+['Konkan Power',null,['EE','ECE','Mech'],0,null,null,null,65],
+['Sahyadri Bank',6,null,0,2,60,60,null],
+['BuildRight Infra',5.5,['Civil','Mech'],2,null,null,null,null]];
+function evaluate(s){return rules.map(([name,c,b,a,e,t,h,p])=>{let reasons=[];if(c!==null&&s.cgpa<c)reasons.push('CGPA must be at least '+c);if(b&&!b.includes(s.branch))reasons.push('Branch must be '+b.join(', '));if(a!==null&&s.active>a)reasons.push('Active backlogs must be at most '+a);if(e!==null&&s.ever>e)reasons.push('Backlogs ever must be at most '+e);if(t!==null&&s.tenth<t)reasons.push('10th marks must be at least '+t+'%');if(h!==null&&s.twelfth<h)reasons.push('12th marks must be at least '+h+'%');if(p!==null&&(s.cgpa-0.75)*10<p)reasons.push('Converted percentage must be at least '+p+'%');return {name,reasons};});}
+$('form').onsubmit=ev=>{ev.preventDefault();let s={branch:$('branch').value};for(let k of ['cgpa','active','ever','tenth','twelfth'])s[k]=Number($(k).value);if(s.ever<s.active){$('error').textContent='Backlogs ever must be at least active backlogs.';$('results').hidden=true;return;}$('error').textContent='';let r=evaluate(s);$('summary').textContent=`Eligible: ${r.filter(x=>!x.reasons.length).length} of 6 companies. Converted percentage: ${Number(((s.cgpa-.75)*10).toFixed(4))}%`;$('companies').replaceChildren();for(let x of r){let a=document.createElement('article');let h=document.createElement('strong');h.className=x.reasons.length?'bad':'ok';h.textContent=x.name+' — '+(x.reasons.length?'Not eligible':'Eligible');a.append(h);let p=document.createElement('p');p.textContent=x.reasons.length?x.reasons.join('; '):'All requirements met.';a.append(p);$('companies').append(a);}$('results').hidden=false;};
+$('reset').onclick=()=>{$('form').reset();$('results').hidden=true;$('error').textContent='';};
+$('form').oninput=()=>{$('results').hidden=true;};
+$('download').onclick=()=>{let s=['branch','cgpa','active','ever','tenth','twelfth'].map(k=>$(k).value);let p=document.createElement('p');p.id='printdetails';p.textContent=`Branch: ${s[0]} | CGPA: ${s[1]} | Active backlogs: ${s[2]} | Backlogs ever: ${s[3]} | 10th: ${s[4]}% | 12th: ${s[5]}%`;$('results').prepend(p);window.print();p.remove();};
+</script></body></html>
