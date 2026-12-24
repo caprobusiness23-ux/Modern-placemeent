@@ -1,0 +1,44 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Modern Placement</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#f3f6fb;color:#17243b;margin:0}main{max-width:920px;margin:auto;padding:22px}header{background:#183b70;color:white;padding:24px;border-radius:16px}h1{margin:0 0 5px}h2{font-size:1.25rem}section,article{background:white;border:1px solid #d7dfeb;border-radius:12px;padding:18px;margin-top:16px}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}label{font-weight:600;font-size:.9rem}input,select{display:block;width:100%;padding:10px;border:1px solid #aab8ca;border-radius:7px;margin-top:5px;font:inherit}button{background:#174e9a;color:white;border:0;border-radius:8px;padding:11px 16px;font:inherit;cursor:pointer;margin:12px 5px 0 0}button.secondary{background:#e6edf8;color:#173d70}.ok{color:#14653c}.bad{color:#a02c2c}article{margin-top:8px;padding:12px}article p{margin:5px 0}#error{color:#a02c2c}small{color:#52647a}@media print{body{background:white}header{color:black;background:white}button,#input{display:none}main{padding:0}article{break-inside:avoid}}
+</style></head><body><main><header><h1>Modern Placement</h1>College Placement Eligibility Checker</header><p><small>Salary estimates: FY 2026–27 new regime, resident individual, ₹75,000 standard deduction, 4% cess; PF ceiling ₹25,000/month per offer assumptions. Monthly pay excludes annual variable; annual tax is spread over 12 months. No other income or deductions assumed.</small></p>
+<section id="input"><h2>Student details</h2><form id="form"><div class="fields">
+<label>Branch<select id="branch"><option>CSE</option><option>IT</option><option>ECE</option><option>EE</option><option>Mech</option><option>Civil</option></select></label>
+<label>CGPA (0–10)<input id="cgpa" type="number" min="0" max="10" step="any" required></label>
+<label>Active backlogs<input id="active" type="number" min="0" step="1" required></label>
+<label>Backlogs ever<input id="ever" type="number" min="0" step="1" required></label>
+<label>10th marks (%)<input id="tenth" type="number" min="0" max="100" step="any" required></label>
+<label>12th marks (%)<input id="twelfth" type="number" min="0" max="100" step="any" required></label>
+</div><p id="error" role="alert"></p><button type="submit">Check eligibility</button><button type="button" class="secondary" id="reset">Reset</button></form></section>
+<section id="results" hidden><h2>Company eligibility and monthly in-hand</h2><div id="summary"></div><div id="companies"></div><button id="download">Download Eligibility Report (PDF)</button><p><small>Choose Save as PDF in the print dialog.</small></p></section></main>
+<script>
+const $=id=>document.getElementById(id);
+const rules=[
+['Arvind Infotech',6,null,1,null,60,60,null],
+['Nimbus Analytics',7.5,['CSE','IT','ECE'],0,null,70,70,null],
+['Deccan Motors',6.5,['Mech','EE'],null,0,null,60,null],
+['Konkan Power',null,['EE','ECE','Mech'],0,null,null,null,65],
+['Sahyadri Bank',6,null,0,2,60,60,null],
+['BuildRight Infra',5.5,['Civil','Mech'],2,null,null,null,null]];
+const offers={"Arvind Infotech": {"ctc": 600000, "basic": 20000, "hra": 120000, "variable": 0}, "Nimbus Analytics": {"ctc": 1400000, "basic": 50000, "hra": 240000, "variable": 140000}, "Deccan Motors": {"ctc": 720000, "basic": 24000, "hra": 144000, "variable": 36000}, "Konkan Power": {"ctc": 900000, "basic": 30000, "hra": 180000, "variable": 60000}, "Sahyadri Bank": {"ctc": 540000, "basic": 18000, "hra": 108000, "variable": 0}, "BuildRight Infra": {"ctc": 480000, "basic": 16000, "hra": 96000, "variable": 0}};
+const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+function salary(name){
+ const o=offers[name], basic=o.basic*12, pf=Math.min(o.basic,25000)*.12*12, gratuity=basic*.0481;
+ const special=o.ctc-basic-o.hra-pf-gratuity-o.variable;
+ const taxable=Math.max(0,basic+o.hra+special+o.variable-75000);
+ let before=0, lower=0;
+ for(const [upper,rate] of [[400000,0],[800000,.05],[1200000,.10],[1600000,.15],[2000000,.20],[2400000,.25],[Infinity,.30]]) {
+   before+=Math.max(0,Math.min(taxable,upper)-lower)*rate; lower=upper;
+ }
+ const rebate=taxable<=1200000?Math.min(60000,before):0;
+ const relief=taxable>1200000?Math.max(0,before-(taxable-1200000)):0;
+ const net=before-rebate-relief, cess=net*.04, tax=net+cess;
+ return {monthly:(basic+o.hra+special-pf-2500-tax)/12,tax,pf,gratuity,special,taxable,before,rebate,relief,cess};
+}
+function evaluate(s){return rules.map(([name,c,b,a,e,t,h,p])=>{let reasons=[];if(c!==null&&s.cgpa<c)reasons.push('CGPA must be at least '+c);if(b&&!b.includes(s.branch))reasons.push('Branch must be '+b.join(', '));if(a!==null&&s.active>a)reasons.push('Active backlogs must be at most '+a);if(e!==null&&s.ever>e)reasons.push('Backlogs ever must be at most '+e);if(t!==null&&s.tenth<t)reasons.push('10th marks must be at least '+t+'%');if(h!==null&&s.twelfth<h)reasons.push('12th marks must be at least '+h+'%');if(p!==null&&(s.cgpa-0.75)*10<p)reasons.push('Converted percentage must be at least '+p+'%');return {name,reasons};});}
+$('form').onsubmit=ev=>{ev.preventDefault();let s={branch:$('branch').value};for(let k of ['cgpa','active','ever','tenth','twelfth'])s[k]=Number($(k).value);if(s.ever<s.active){$('error').textContent='Backlogs ever must be at least active backlogs.';$('results').hidden=true;return;}$('error').textContent='';let r=evaluate(s);$('summary').textContent=`Eligible: ${r.filter(x=>!x.reasons.length).length} of 6 companies. Converted percentage: ${Number(((s.cgpa-.75)*10).toFixed(4))}%`;$('companies').replaceChildren();for(let x of r){let a=document.createElement('article');let h=document.createElement('strong');h.className=x.reasons.length?'bad':'ok';h.textContent=x.name+' — '+(x.reasons.length?'Not eligible':'Eligible');a.append(h);let p=document.createElement('p');p.textContent=x.reasons.length?x.reasons.join('; '):'All requirements met.';a.append(p);if(!x.reasons.length){let v=salary(x.name), d=document.createElement('p');d.textContent='Monthly in-hand (estimated): '+money(v.monthly)+' | Annual CTC: '+money(offers[x.name].ctc);a.append(d);let detail=document.createElement('small');detail.textContent='Annual deductions: employee PF '+money(v.pf)+', income tax incl. cess '+money(v.tax)+', professional tax ₹2,500. Employer PF '+money(v.pf)+', gratuity '+money(v.gratuity)+', special allowance '+money(v.special)+'. Variable pay '+money(offers[x.name].variable)+' paid separately.';a.append(detail);
+let breakdown=document.createElement('p');breakdown.textContent='Taxable income: '+money(v.taxable)+' | Tax before rebate: '+money(v.before)+' | Rebate: '+money(v.rebate)+' | Marginal relief: '+money(v.relief)+' | Cess: '+money(v.cess)+' | PF wage ceiling: ₹25,000/month (offer assumption).';a.append(breakdown);
+let rule=document.createElement('small');rule.textContent='Rebate: resident individual, taxable income up to ₹12 lakh, up to ₹60,000. Marginal relief: above ₹12 lakh, tax is limited to the excess over ₹12 lakh where applicable. Cess: 4% after relief. Standard deduction: ₹75,000.';a.append(rule);} $('companies').append(a);}$('results').hidden=false;};
+$('reset').onclick=()=>{$('form').reset();$('results').hidden=true;$('error').textContent='';};
+$('form').oninput=()=>{$('results').hidden=true;};
+$('download').onclick=()=>{let s=['branch','cgpa','active','ever','tenth','twelfth'].map(k=>$(k).value);let p=document.createElement('p');p.id='printdetails';p.textContent=`Branch: ${s[0]} | CGPA: ${s[1]} | Active backlogs: ${s[2]} | Backlogs ever: ${s[3]} | 10th: ${s[4]}% | 12th: ${s[5]}%`;$('results').prepend(p);window.print();p.remove();};
+</script></body></html>
